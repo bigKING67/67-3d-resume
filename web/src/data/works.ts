@@ -359,9 +359,9 @@ export const WORKS: Record<'zh' | 'en', WorksLang> = {
 // 板块配图。原作者封面不复用；缺图时左栏走编号占位。
 export const SECTION_COVERS: Record<string, string> = {
   datahub: `${import.meta.env.BASE_URL}works/datahub/cover.webp`,
-  agent: `${import.meta.env.BASE_URL}works/agent/cover.webp`,
-  craft: `${import.meta.env.BASE_URL}works/craft/cover.webp`,
-  trade: `${import.meta.env.BASE_URL}works/analysis/cover.webp`,
+  agent: `${import.meta.env.BASE_URL}works/agent/cover.webp?v=931a71fc6c0a`,
+  craft: `${import.meta.env.BASE_URL}works/craft/cover.webp?v=4eef1efc2872`,
+  trade: `${import.meta.env.BASE_URL}works/analysis/cover.webp?v=f6624dfb37c9`,
 }
 
 export function sectionCount(section: WorkSection): number {
