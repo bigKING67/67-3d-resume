@@ -37,13 +37,33 @@ last_verified: 2026-09-03
 
 ## 字体
 
-| 角色 | 当前权威值或表现 |
-| --- | --- |
-| 正文/UI | Helvetica Neue、Chiron GoRound TC、苹方等系统回退 |
-| 编辑感标题 | Cormorant Upright |
-| 手写签名 | Mansalva |
+字体基准是用户确认的 [上游在线原版](https://about.senbuzy.com/)；2026-09-07 已对照原版实时 CSS/DOM 与本地声明。下表锁定字体角色，不把字体加载失败后的回退字形当成新设计。此次核验不等于全页截图视觉验收，本文顶部的 `last_verified` 不据此更新。
 
-正文先保证中英文可读和稳定字宽，编辑感字体只用于少量标题，手写字体只用于签名式强调；不得把装饰字体扩散到长段履历。
+| 位置 / 选择器 | 主字体与字重 | 回退与适用范围 |
+| --- | --- | --- |
+| About 主标题 `.about-title` | **Mansalva 400** | `cursive` 仅作故障回退；中英文页面都保留原版手写字形，不换成衬线体；不是仅用于签名 |
+| 英文模式首屏副文案 `.about-body` | Cormorant Upright 500 | Chiron GoRound TC → PingFang SC → Microsoft YaHei → serif |
+| 中文模式首屏副文案 `.about[lang='zh'] .about-body` | Chiron GoRound TC 400 | PingFang SC → Microsoft YaHei → sans-serif；按页面 `lang` 选择，即使文案本身是英文也沿用该规则 |
+| Resume / Works 区域标题 `.resume-title`、`.wk-gallery-title` | Cormorant Upright 600 | Chiron GoRound TC → PingFang SC → serif |
+| 封面占位编号、详情 Hero 占位文字 `.wk-card-cover-no`、`.wk-detail-ph-text` | Cormorant Upright 600 | 仅占位状态，不扩散到正常作品标题 |
+| Works 栏目标题 `.wk-card-title`、详情标题 `.wk-detail-title`、正文小标题 | 继承正文无衬线字体栈，600 | 不因“标题”二字就统一改为 Cormorant |
+| 履历与作品正文、列表 `.wk-line-name`、`.wk-md` | Helvetica Neue → Chiron GoRound TC → PingFang SC → Microsoft YaHei → system-ui → sans-serif | 正文通常 400，强调按现有选择器；拉丁字母优先 Helvetica Neue，汉字逐字形回退；系统差异不等于换字体 |
+| 年份、栏目编号 `.tl-period`、`.wk-card-no` | Helvetica Neue → system-ui → sans-serif | 沿用原版数字层级与字距 |
+| 代码 `.wk-md code` | ui-monospace → SFMono-Regular → Menlo → monospace | 仅代码；不能套到普通说明文案 |
+
+### 加载与故障处理
+
+- Mansalva 400 与 Cormorant Upright 400/500/600 使用 `web/public/fonts/` 中现有 WOFF2，在 `web/src/styles.css` 声明相应 `@font-face`；同一字体不再重复从 Google Fonts 引入。Mansalva 在 HTML 中预加载，其余字重按需加载，保留 `font-display: swap`，不以隐藏文字掩盖加载问题。
+- Chiron GoRound TC 当前仍通过 Google Fonts 加载，离线或请求失败时会回退到系统字体。不得宣称全站字体已离线化或不同系统像素一致；如需本地化，须核对汉字覆盖、字重、许可与文件体积，不能只截取当前首页汉字而损坏作品详情。
+- 公共字体 URL 必须经 Vite base 或 `%BASE_URL%` 解析。构建验收须核对 HTML 的 `./fonts/…`、CSS 相对其产物位置的 `../fonts/…` 与实际文件，保证 `/resume/` 可用。
+- “看起来换了字体”先检查精确页面/语言、匹配规则、字体文件请求与 FontFace 加载结果，再判断是否发生源码改动。CSS `font-family` 或单独 `document.fonts.check()` 不证明实际字形来源；至少核对非空 `document.fonts.load()` 结果、family/weight/status、样本文字覆盖及请求来源。需要精确逐字形归属时使用浏览器实际渲染字体证据。
+
+### 变更与验收
+
+- Works 排版、图片或间距任务不附带更换首屏、履历、详情字体的授权。字体家族、字重、字号、行高、字距分别核对；未明确要求改字体时保持此表与现有语言覆盖规则。
+- 上游用于字体角色基准，不整文件覆盖本项目。现有英文 About 文案为可读性增加的字号/行高，以及四栏统一密度，属于本地适配；不得以“对齐原版字体”为由一并回滚。媒体图片、SVG 和 GLB 内文字属于各自资产，CSS 改动不会同步它们。
+- 字体改动后核对中文与英文的 About、Resume、Works、已打开的作品详情，并检查桌面和约 390px 窄屏的换行/溢出；验证本地字体可以独立加载。新增或替换字体文件还须验证真实 family、weight、字符覆盖与来源许可。
+- 只有实际加载证据、有效截图和视觉检查齐全才可报告字体视觉通过。后台未绘制、陈旧截图或空白截图标为 `INVALID SAMPLE`；仅源码、DOM 或构建通过时明确剩余 `UNVERIFIED`，不能把回退字形当成原版或新基线。
 
 ## 组件与表面
 
@@ -59,6 +79,8 @@ last_verified: 2026-09-03
 - 移动端优先文字可读和关键经历，允许履历使用半透明深色面板；不得通过横向溢出保留桌面构图。
 - Logo 允许随模型透视、表面和景深变化，但不能与履历文字竞争，也不能依靠额外白色卡片获得存在感；品牌官方 app icon 自带的锁定底形不属于额外卡片。
 - 作品详情可以更实、更深，但仍使用同一暖白、炭蓝灰、发丝边和强调色体系。
+
+- Works 四栏共用标题、封面与列表起点，不按作品条数分别缩放。桌面封面统一 3:2、最大 240 × 160px，随视口高度统一收紧；列表按最多七条规划共同密度，页脚自然跟随清单。窄屏恢复纵向阅读。
 
 ## 作品媒体
 
@@ -116,6 +138,8 @@ last_verified: 2026-09-03
 - 相机、景深、Bloom 和噪点的调整必须在真实浏览器观察，不从常量或构建成功推断“更顺滑”。`CameraAction` 第 250 帧仍是 Groland 的公司侧脸；只有履历结束后才在第 250–300 帧回到完整正脸，并同步完成焦点回中和景深放宽；人物自身则只在 Works 接管后的第 300–350 帧转向后脑勺。不得出现“右侧仍是 Groland、左侧已回正脸”“履历已结束、正脸仍整体失焦”或“相机尚未回正、人物已经转走”的中间状态。
 
 ## 文案与交互
+
+- 右上角固定入口按 GitHub 圆形图标 → 语言胶囊排列；GitHub 指向 `https://github.com/bigKING67` 个人主页并在新标签页打开。语言按钮显示目标语言（中文页面显示 EN，英文页面显示 中文），使用已有双语数据并同步文档 lang；详情中文正文不因按钮切换而被声称已翻译。两按钮触控区至少 44px，提供键盘焦点，与 Portfolio 角标避让，详情打开期间隐藏这组页面入口，关闭后恢复，避免跨 stacking context 遮挡弹层或参与背景键盘导航。
 
 - 文案直接、第一人称、有职业判断，不使用空泛的“赋能、引领、极致”等包装词。
 - 外链和作品入口要说明去向；键盘焦点必须可见。

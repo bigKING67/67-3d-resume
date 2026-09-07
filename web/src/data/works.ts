@@ -19,7 +19,6 @@ export interface WorkSection {
   no: string
   title: string
   tagline: string
-  layout?: 'standard' | 'compact'
   items?: WorkListItem[]
   groups?: WorkGroup[]
   awards?: string[]
@@ -91,7 +90,6 @@ export const WORKS: Record<'zh' | 'en', WorksLang> = {
         no: '02',
         title: 'AI Team Agent',
         tagline: '工作会接力，经验会流动',
-        layout: 'compact',
         items: [
           {
             name: 'Pi SDK Agent',
@@ -135,7 +133,6 @@ export const WORKS: Record<'zh' | 'en', WorksLang> = {
         no: '03',
         title: 'AI Craft',
         tagline: '把判断做成系统',
-        layout: 'compact',
         items: [
           {
             name: 'review-craft',
@@ -187,7 +184,6 @@ export const WORKS: Record<'zh' | 'en', WorksLang> = {
         no: '04',
         title: 'Data Analysis',
         tagline: '没有这段，前面都是装饰',
-        layout: 'compact',
         items: [
           { name: '抖音 Shapley 归因', meta: '24 万旅程 · 4 触点', slug: 'douyin-shapley' },
           { name: '全域电商 MMM', meta: '156 周 × 12 区域', slug: 'omnichannel-mmm' },
@@ -251,7 +247,6 @@ export const WORKS: Record<'zh' | 'en', WorksLang> = {
         no: '02',
         title: 'AI Team Agent',
         tagline: 'Work moves. Experience compounds.',
-        layout: 'compact',
         items: [
           {
             name: 'Pi SDK Agent',
@@ -295,7 +290,6 @@ export const WORKS: Record<'zh' | 'en', WorksLang> = {
         no: '03',
         title: 'AI Craft',
         tagline: 'Judgment, made systematic',
-        layout: 'compact',
         items: [
           {
             name: 'review-craft',
@@ -347,7 +341,6 @@ export const WORKS: Record<'zh' | 'en', WorksLang> = {
         no: '04',
         title: 'Data Analysis',
         tagline: 'without this, the rest is décor',
-        layout: 'compact',
         items: [
           { name: 'Douyin Shapley attribution', meta: '240K journeys · 4 touchpoints', slug: 'douyin-shapley' },
           { name: 'Omnichannel ecommerce MMM', meta: '156 weeks × 12 geos', slug: 'omnichannel-mmm' },

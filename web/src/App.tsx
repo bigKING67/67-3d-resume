@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import Resume from './ui/Resume'
 import Works from './ui/Works'
@@ -93,7 +93,10 @@ function SceneChunkFallback() {
 }
 
 export default function App() {
-  const lang: Lang = 'zh'
+  const [lang, setLang] = useState<Lang>('zh')
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
   const { scrollY } = useScroll()
   // 作品区蒙层：以作品区顶部从视口底进入到视口中部的进度，驱动 3D 渐暗 + 模糊
   const worksRef = useRef(null)
@@ -158,6 +161,30 @@ export default function App() {
         <div className="hero-meta hm-bl">Analyst · Builder · AGI</div>
         <div className="hero-meta hm-right">Groland · Hangzhou</div>
       </motion.div>
+
+      <nav className="site-actions" aria-label={lang === 'zh' ? '个人链接与语言' : 'Profile and language'}>
+        <a
+          className="github-link"
+          href="https://github.com/bigKING67"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={lang === 'zh' ? '六七的 GitHub 主页（新标签页）' : '67 on GitHub (opens in a new tab)'}
+          title="GitHub · bigKING67"
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <path d="M12 .297C5.37.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.043-1.61-4.043-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.729.083-.729 1.205.084 1.838 1.237 1.838 1.237 1.07 1.835 2.809 1.305 3.495.998.108-.776.418-1.305.762-1.605-2.665-.3-5.467-1.334-5.467-5.931 0-1.31.469-2.381 1.236-3.221-.124-.303-.536-1.524.117-3.176 0 0 1.008-.322 3.301 1.23a11.52 11.52 0 0 1 3.003-.404c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.655 1.652.243 2.873.119 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.628-5.479 5.921.43.372.823 1.102.823 2.222 0 1.606-.015 2.898-.015 3.293 0 .322.216.694.825.576C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+          </svg>
+        </a>
+        <button
+          className="lang-toggle"
+          type="button"
+          onClick={() => setLang(current => current === 'zh' ? 'en' : 'zh')}
+          aria-label={lang === 'zh' ? 'Switch to English' : '切换为中文'}
+          lang={lang === 'zh' ? 'en' : 'zh'}
+        >
+          {lang === 'zh' ? 'EN' : '中文'}
+        </button>
+      </nav>
 
       {/* 可滚动内容 */}
       <main className="content">

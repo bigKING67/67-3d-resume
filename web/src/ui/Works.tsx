@@ -29,7 +29,7 @@ function WorkLine({ item, onOpen }: { item: WorkListItem; onOpen: (item: WorkLis
   )
 }
 
-// 一张全高板块卡：左侧整高配图，右侧文字（编号 + 标题 + 清单）
+// 四栏共用纵向节奏：标题、右侧封面、作品清单。
 function SectionCard({
   section,
   data,
@@ -42,7 +42,7 @@ function SectionCard({
   const [coverError, setCoverError] = useState(false)
   const cover = SECTION_COVERS[section.id]
   return (
-    <div className={`wk-card${section.layout === 'compact' ? ' is-compact' : ''}`}>
+    <div className="wk-card">
       <div className="wk-card-head">
         <span className="wk-card-no">{section.no}</span>
         <h3 className="wk-card-title">{section.title}</h3>
