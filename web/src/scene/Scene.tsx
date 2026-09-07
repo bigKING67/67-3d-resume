@@ -156,8 +156,9 @@ function Man2({
     maxPitch: 8,
     invertX: false,
     invertY: false,
-    smooth: 0.44,
-    crossEye: 45,
+    followTime: 0.12, // 秒：按时间平滑，避免刷新率改变跟随速度
+    returnTime: 0.3,
+    crossEye: 12,
     crossRadius: 0.25,
   }
 
@@ -290,16 +291,41 @@ function Man2({
   // 不切换激活相机（避免后处理 CoC 缓存旧相机 near/far 导致整体糊）。
   // 改为每帧把 glb 相机的世界变换 + fov 拷到默认相机上。
 
-  // window 级鼠标输入（smouse 为缓动后的值）
+  // 无输入时保持模型原始视线；离开后稍停，再让眼睛和相机自然归位。
   const mouse = useRef({ x: 0, y: 0 })
   const smouse = useRef({ x: 0, y: 0 })
+  const pointerActive = useRef(false)
   useEffect(() => {
+    let returnTimer: ReturnType<typeof setTimeout> | undefined
+    const cancelReturn = () => clearTimeout(returnTimer)
     const onMove = (e: MouseEvent) => {
+      cancelReturn()
+      pointerActive.current = true
       mouse.current.x = (e.clientX / window.innerWidth) * 2 - 1
       mouse.current.y = -((e.clientY / window.innerHeight) * 2 - 1)
     }
+    const onLeave = () => {
+      cancelReturn()
+      returnTimer = setTimeout(() => {
+        pointerActive.current = false
+        mouse.current.x = 0
+        mouse.current.y = 0
+      }, 180)
+    }
+    const onVisibility = () => {
+      if (document.hidden) onLeave()
+    }
     window.addEventListener('mousemove', onMove)
-    return () => window.removeEventListener('mousemove', onMove)
+    window.addEventListener('blur', onLeave)
+    document.documentElement.addEventListener('mouseleave', onLeave)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      cancelReturn()
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('blur', onLeave)
+      document.documentElement.removeEventListener('mouseleave', onLeave)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
   }, [])
 
   // 移动端 / 触屏（无鼠标可跟随）：关闭眼睛跟随，眼睛保持默认朝向。
@@ -542,18 +568,23 @@ function Man2({
     const mx = mouse.current.x - ax
     const my = mouse.current.y - ay
     const yawBase = sx * mx * THREE.MathUtils.degToRad(eye.maxYaw) * eye.gain
-    const pitch = sy * -my * THREE.MathUtils.degToRad(eye.maxPitch) * eye.gain
+    const yawLimit = THREE.MathUtils.degToRad(eye.maxYaw)
+    const pitchLimit = THREE.MathUtils.degToRad(eye.maxPitch)
+    const pitch = THREE.MathUtils.clamp(sy * -my * pitchLimit * eye.gain, -pitchLimit, pitchLimit)
 
     const dist = Math.hypot(mx, my)
     const convWeight = THREE.MathUtils.clamp(1 - dist / eye.crossRadius, 0, 1)
     const convRad = THREE.MathUtils.degToRad(eye.crossEye) * convWeight
 
+    const followAlpha = 1 - Math.exp(-dt / (pointerActive.current ? eye.followTime : eye.returnTime))
     for (const e of eyes) {
-      const yaw = yawBase - e.sx * convRad
+      // 内转也计入最终限幅；靠近鼻尖保留趣味，但不突破眼球的自然范围。
+      const yaw = THREE.MathUtils.clamp(yawBase - e.sx * convRad, -yawLimit, yawLimit)
       tmpEuler.current.set(pitch, yaw, 0)
       tmpQuat.current.setFromEuler(tmpEuler.current)
-      desiredQuat.current.copy(tmpQuat.current).multiply(e.base)
-      e.obj.quaternion.slerp(desiredQuat.current, eye.smooth)
+      if (pointerActive.current) desiredQuat.current.copy(tmpQuat.current).multiply(e.base)
+      else desiredQuat.current.copy(e.base)
+      e.obj.quaternion.slerp(desiredQuat.current, followAlpha)
     }
   })
 

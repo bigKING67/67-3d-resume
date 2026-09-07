@@ -12,14 +12,16 @@ const COPY = {
     title: 'About 67',
     paragraphs: [
       'From Data Analyst to AI Builder',
+      'Make sense of data. Make AI work.',
       'Talk is cheap. Taste is important. Action speaks louder.',
     ],
   },
   zh: {
     title: 'About 67',
     paragraphs: [
-      'From Data Analyst to AI Builder',
-      'Talk is cheap. Taste is important. Action speaks louder.',
+      '从数据分析师到 AI 实践者。',
+      '用数据做判断，让 AI 去干活。',
+      '空谈容易，品味难得，行动才是关键。',
     ],
   },
 }
