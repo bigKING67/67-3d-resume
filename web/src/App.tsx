@@ -166,6 +166,15 @@ export default function App() {
 
       <nav className="site-actions" aria-label={lang === 'zh' ? '个人链接与语言' : 'Profile and language'}>
         <a
+          className="pdf-link"
+          href={`${import.meta.env.BASE_URL}resumes/${lang === 'zh' ? 'luqing-ai-engineer.zh-CN.pdf?v=e91a62ca1414' : 'luqing-ai-builder.en.pdf?v=fdcf2852e68b'}`}
+          download={lang === 'zh' ? '陆庆-AI应用工程师-简历.pdf' : 'Luqing-AI-Builder-Resume.pdf'}
+          aria-label={lang === 'zh' ? '下载 PDF 简历（中文）' : 'Download PDF resume (English)'}
+          title={lang === 'zh' ? '下载 PDF 简历（中文）' : 'Download PDF resume (English)'}
+        >
+          PDF
+        </a>
+        <a
           className="github-link"
           href="https://github.com/bigKING67"
           target="_blank"

@@ -372,6 +372,7 @@ canvas {
 }
 
 .lang-toggle,
+.pdf-link,
 .github-link {
   display: inline-flex;
   align-items: center;
@@ -393,12 +394,14 @@ canvas {
 }
 
 .lang-toggle:hover,
+.pdf-link:hover,
 .github-link:hover {
   color: var(--ink);
   background: rgba(20, 26, 38, 0.92);
   border-color: rgba(244, 241, 234, 0.3);
 }
 
+.pdf-link { text-decoration: none; }
 .github-link {
   width: 44px;
   min-width: 44px;
@@ -414,7 +417,7 @@ body:has(.wk-detail) .site-actions {
   outline-offset: 3px;
 }
 /* Keep Portfolio metadata clear of the fixed controls. */
-.hm-tr { right: max(calc(var(--m) + 20px), 166px); }
+.hm-tr { right: max(calc(var(--m) + 20px), 238px); }
 @media (max-width: 640px) {
   .site-actions { top: 12px; right: 12px; }
   .hm-tr { display: none; }
