@@ -67,11 +67,11 @@ export default function LoadingScreen() {
     if (progress >= 100) setReached(true)
   }, [progress])
 
-  // 到过 100% 后：停留片刻 → 淡出 → 卸载（一次性，锁定不受后续进度变化影响）
+  // 到过 100% 后：短暂停留 → 淡出 → 卸载（一次性，锁定不受后续进度变化影响）
   useEffect(() => {
     if (!reached) return
-    const t1 = setTimeout(() => setHiding(true), 400)
-    const t2 = setTimeout(() => setRemoved(true), 1100)
+    const t1 = setTimeout(() => setHiding(true), 100)
+    const t2 = setTimeout(() => setRemoved(true), 650)
     return () => {
       clearTimeout(t1)
       clearTimeout(t2)

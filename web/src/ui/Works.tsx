@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type Ref } from 'react'
 import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion'
 import { WORKS, SECTION_COVERS, type WorkListItem, type WorkSection, type WorksLang } from '../data/works'
-import { getWorkDoc } from '../data/workDocs'
+import { getCachedWorkDoc, hasWorkDoc, loadWorkDoc, prefetchWorkDoc, type WorkDoc } from '../data/workDocs'
 
 const EASE = [0.22, 1, 0.36, 1]
 const WorkMarkdown = lazy(() => import('./WorkMarkdown'))
@@ -9,9 +9,15 @@ const WorkMarkdown = lazy(() => import('./WorkMarkdown'))
 // 极简清单的一行：作品名靠左、数据(播放量/标签)靠右、发丝线分隔；整行可点开全屏详情
 function WorkLine({ item, onOpen }: { item: WorkListItem; onOpen: (item: WorkListItem) => void }) {
   const hasMeta = item.meta || (item.tags && item.tags.length)
+  const prefetch = () => prefetchWorkDoc(item.slug)
   return (
     <li className="wk-line">
-      <button className="wk-line-btn" onClick={() => onOpen(item)}>
+      <button
+        className="wk-line-btn"
+        onClick={() => onOpen(item)}
+        onMouseEnter={prefetch}
+        onFocus={prefetch}
+      >
         <span className="wk-line-name">{item.name}</span>
         {hasMeta && (
           <span className="wk-line-meta">
@@ -127,7 +133,37 @@ function WorkDetail({
   onClose: () => void
 }) {
   const [bannerError, setBannerError] = useState(false)
-  const doc = getWorkDoc(item.slug)
+  const expectsDoc = hasWorkDoc(item.slug)
+  const [doc, setDoc] = useState<WorkDoc | null>(() => getCachedWorkDoc(item.slug))
+  const [loadingDoc, setLoadingDoc] = useState(() => expectsDoc && !getCachedWorkDoc(item.slug))
+
+  useEffect(() => {
+    const cached = getCachedWorkDoc(item.slug)
+    if (cached || !expectsDoc) {
+      setDoc(cached)
+      setLoadingDoc(false)
+      return
+    }
+    let cancelled = false
+    setLoadingDoc(true)
+    loadWorkDoc(item.slug)
+      .then((loaded) => {
+        if (!cancelled) {
+          setDoc(loaded)
+          setLoadingDoc(false)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setDoc(null)
+          setLoadingDoc(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [item.slug, expectsDoc])
+
   const title = (doc && doc.title) || item.name
   const banner = doc && doc.banner
   // 有 md 详情时展示完整信息；无 md 时详情页只保留标题 + 统一占位文案
@@ -202,7 +238,7 @@ function WorkDetail({
                 <WorkMarkdown>{doc.body}</WorkMarkdown>
               </Suspense>
             </div>
-          ) : (
+          ) : loadingDoc ? null : (
             // 无 md：演示详情页支持的组件 —— 介绍文本 + 图片/视频占位 + 跳转按钮
             <>
               <p className="wk-detail-desc">{data.detailPlaceholder}</p>

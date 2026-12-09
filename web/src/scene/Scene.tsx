@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useRef, useEffect, type MutableRefObject } from 'react'
+import { Suspense, useMemo, useRef, useEffect, useLayoutEffect, type MutableRefObject } from 'react'
 import { useThree, useFrame, useLoader } from '@react-three/fiber'
 import { EffectComposer, Bloom, DepthOfField, SMAA } from '@react-three/postprocessing'
 import * as THREE from 'three'
@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import Env from './Env'
 import { FOCUS_POINTS, FRAMES_PER_NODE } from '../data/focusPoints'
 
-const MODEL_URL = `${import.meta.env.BASE_URL}models/me.glb?v=67stickers34`
+const MODEL_URL = `${import.meta.env.BASE_URL}models/me.glb?v=67stickers35`
 
 useLoader.preload(GLTFLoader, MODEL_URL)
 
@@ -96,6 +96,11 @@ function Lights() {
     fillPos: [-5, 4, -4] as [number, number, number],
   }
 
+  const isCompactViewport =
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(pointer: coarse)').matches === true || window.innerWidth <= 640)
+  const shadowSize: [number, number] = isCompactViewport ? [1024, 1024] : [2048, 2048]
+
   return (
     <>
       <Env
@@ -113,7 +118,7 @@ function Lights() {
         intensity={c.keyIntensity}
         color={c.keyColor}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={shadowSize}
       />
       <directionalLight position={c.fillPos} intensity={c.fillIntensity} color={c.fillColor} />
     </>
@@ -336,10 +341,48 @@ function Man2({
         window.innerWidth <= 640)
   )
 
-  // 履历锚点 DOM 元素（决定当前播放到第几段）
-  const anchorEls = useRef<any>(null)
-  // 作品区画廊 DOM 元素（决定作品入场 / 横移阶段的帧）
-  const galleryEl = useRef<any>(null)
+  // 缓存履历锚点与作品画廊的文档坐标，避免在 60fps useFrame 中每帧触发强制同步布局回流
+  const layoutCache = useRef<{
+    tops: number[] | null
+    galleryTop: number | null
+    galleryHeight: number
+  }>({ tops: null, galleryTop: null, galleryHeight: 0 })
+
+  useEffect(() => {
+    let rafId = 0
+    const measure = () => {
+      rafId = 0
+      const scrollY = window.scrollY
+      const els = POINTS.map((n) => document.querySelector<HTMLElement>(`[data-point="${n}"]`))
+      const tops =
+        els.length === M && els.every(Boolean)
+          ? els.map((el) => el!.getBoundingClientRect().top + scrollY)
+          : null
+      const gallery = document.querySelector<HTMLElement>('.wk-gallery')
+      layoutCache.current = {
+        tops,
+        galleryTop: gallery ? gallery.getBoundingClientRect().top + scrollY : null,
+        galleryHeight: gallery ? gallery.offsetHeight : 0,
+      }
+    }
+    const scheduleMeasure = () => {
+      if (!rafId) rafId = requestAnimationFrame(measure)
+    }
+
+    measure()
+    const ro = new ResizeObserver(scheduleMeasure)
+    ro.observe(document.body)
+    const gallery = document.querySelector<HTMLElement>('.wk-gallery')
+    if (gallery) ro.observe(gallery)
+    window.addEventListener('resize', scheduleMeasure, { passive: true })
+    document.fonts?.ready.then(scheduleMeasure).catch(() => {})
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId)
+      ro.disconnect()
+      window.removeEventListener('resize', scheduleMeasure)
+    }
+  }, [])
 
   // 复用对象，避免每帧分配
   const frameSmooth = useRef(0)
@@ -361,12 +404,11 @@ function Man2({
   useFrame((_, dt) => {
     const a = 1 - Math.pow(cam.damping, dt)
 
-    // 1) 由履历锚点（文档坐标）算连续索引 s：
+    // 1) 由缓存的履历锚点（文档坐标）算连续索引 s：
     //    顶部 s≈-1，sysu 居中 s=0，hotsar=1 … zooop=4
-    if (!anchorEls.current) {
-      anchorEls.current = POINTS.map((n) => document.querySelector(`[data-point="${n}"]`))
-    }
-    const els = anchorEls.current
+    const scrollY = window.scrollY
+    const ih = window.innerHeight
+    const cached = layoutCache.current
     // 节点停顿：对每段滚动做停顿重映射——靠近某节点的一段滚动里 s 保持不变（停顿），
     // 段中部快速过渡到下一节点。只改"滚动→s"的节奏，glb 动画仍是 s 的线性函数。
     const d = THREE.MathUtils.clamp(cam.dwell, 0, 0.49)
@@ -377,14 +419,14 @@ function Man2({
       return THREE.MathUtils.smoothstep((t - d) / (1 - 2 * d), 0, 1)
     }
     let sTarget = THREE.MathUtils.clamp(frameSmooth.current / FRAMES_PER_NODE - 1, -1, M - 1)
-    if (els && els.length === M && els.every(Boolean)) {
+    if (cached.tops && cached.tops.length === M) {
       // 参考线在视口 NODE_LINE 高度；锚点用条目顶部（文字位置，不含底部大 padding）
-      const refLine = window.scrollY + window.innerHeight * NODE_LINE
-      const tops = els.map((el: any) => el.getBoundingClientRect().top + window.scrollY)
+      const refLine = scrollY + ih * NODE_LINE
+      const tops = cached.tops
       if (refLine <= tops[0]) {
         // 顶部 → sysu 的渐入段：scrollY=0 时 s=-1（第 0 帧），sysu 到达参考线时 s=0
-        const heroScroll = Math.max(1, tops[0] - window.innerHeight * NODE_LINE)
-        sTarget = -1 + dwell(THREE.MathUtils.clamp(window.scrollY / heroScroll, 0, 1))
+        const heroScroll = Math.max(1, tops[0] - ih * NODE_LINE)
+        sTarget = -1 + dwell(THREE.MathUtils.clamp(scrollY / heroScroll, 0, 1))
       } else if (refLine >= tops[M - 1]) {
         sTarget = M - 1
       } else {
@@ -402,11 +444,9 @@ function Man2({
     //    履历区 0–RESUME_FRAMES（节点 i→(i+1)·50）；作品区 = 入场（屏幕滑入）+ 首板块横移，直到末帧
     let frameTarget = THREE.MathUtils.clamp((sTarget + 1) * FRAMES_PER_NODE, 0, RESUME_FRAMES)
     let inWorks = false
-    if (!galleryEl.current) galleryEl.current = document.querySelector('.wk-gallery')
-    if (galleryEl.current) {
-      const ih = window.innerHeight
-      const rectTop = galleryEl.current.getBoundingClientRect().top
-      const range = Math.max(0, galleryEl.current.offsetHeight - ih)
+    if (cached.galleryTop !== null) {
+      const rectTop = cached.galleryTop - scrollY
+      const range = Math.max(0, cached.galleryHeight - ih)
       if (rectTop < ih) {
         inWorks = true
         // 入场段结束帧（作品屏幕完全覆盖时）：履历末尾 + 入场帧数，钳到总帧
@@ -625,7 +665,28 @@ function Post2({
     endBlendFinishFrame: FACE_RETURN_END_FRAME,
   }
 
+  const composerRef = useRef<any>(null)
   const dofRef = useRef<any>(null)
+
+  // Workaround for postprocessing@6.39.1 + three@0.169.0 depth-copy aliasing bug:
+  // EffectComposer.createDepthTexture() calls depthTexture.clone(), which shares the same
+  // THREE.Source between inputBuffer.depthTexture and depthRenderTarget.depthTexture,
+  // causing WebGLTextures to return the exact same WebGLTexture handle and triggering
+  // GL_INVALID_OPERATION on glBlitFramebuffer (read/write depth attachment collision).
+  useLayoutEffect(() => {
+    const composer = composerRef.current
+    const srcDepth = composer?.depthTexture
+    const depthTarget = composer?.depthRenderTarget
+    const stableDepth = depthTarget?.depthTexture
+    if (srcDepth && stableDepth && stableDepth.source === srcDepth.source) {
+      stableDepth.source = new THREE.Source({
+        width: stableDepth.image?.width ?? depthTarget.width ?? 0,
+        height: stableDepth.image?.height ?? depthTarget.height ?? 0,
+      })
+      stableDepth.needsUpdate = true
+      depthTarget.dispose()
+    }
+  }, [])
   useFrame(() => {
     const e = dofRef.current
     if (!e) return
@@ -652,7 +713,7 @@ function Post2({
   })
 
   return (
-    <EffectComposer multisampling={0} stencilBuffer={false} depthBuffer>
+    <EffectComposer ref={composerRef} multisampling={0} stencilBuffer={false} depthBuffer>
       {(post.dof ? (
         <DepthOfField
           ref={dofRef}

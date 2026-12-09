@@ -3,6 +3,10 @@ import { useThree, useLoader } from '@react-three/fiber'
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
 import * as THREE from 'three'
 
+export const ENV_URL = `${import.meta.env.BASE_URL}textures/env.hdr?v=ab7fe59d283a`
+
+useLoader.preload(RGBELoader, ENV_URL)
+
 // env.hdr 作为光照 / 反射环境（IBL），并可选作为可见背景（替代 Sky.jsx 天空球）。
 // three r163+ 原生支持 scene.environmentRotation / scene.backgroundRotation。
 export default function Env({
@@ -23,7 +27,7 @@ export default function Env({
   bgBlur: number
 }) {
   const scene = useThree((s) => s.scene)
-  const texture = useLoader(RGBELoader, `${import.meta.env.BASE_URL}textures/env.hdr`)
+  const texture = useLoader(RGBELoader, ENV_URL)
 
   // 记录接管前的背景（App.jsx 里设的深色），关闭 asBackground 时恢复。
   const initialBg = useRef<any>(null)

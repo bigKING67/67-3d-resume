@@ -27,12 +27,20 @@ export interface WorkDoc {
   body: string
 }
 
-// 构建期把全部 md 作为原始字符串内联进来
-const files = import.meta.glob('../content/works/*.md', {
+// 按需懒加载各作品 md，避免把全部 32 篇作品正文同步打入首屏入口 chunk
+const loaders = import.meta.glob('../content/works/*.md', {
   query: '?raw',
   import: 'default',
-  eager: true,
-}) as Record<string, string>
+}) as Record<string, () => Promise<string>>
+
+const loaderBySlug: Record<string, () => Promise<string>> = {}
+for (const path in loaders) {
+  const slug = path.split('/').pop()!.replace(/\.md$/, '')
+  loaderBySlug[slug] = loaders[path]
+}
+
+const docCache = new Map<string, WorkDoc>()
+const pendingLoads = new Map<string, Promise<WorkDoc | null>>()
 
 // 极简 frontmatter 解析（key: value，数组用 [a, b]）——避免引入依赖 Buffer 的库
 function parseFrontmatter(raw: string): {
@@ -61,13 +69,39 @@ function parseFrontmatter(raw: string): {
   return { data, body: m[2].trim() }
 }
 
-const docs: Record<string, WorkDoc> = {}
-for (const path in files) {
-  const slug = path.split('/').pop()!.replace(/\.md$/, '')
-  const { data, body } = parseFrontmatter(files[path])
-  docs[slug] = { slug, ...data, body } as WorkDoc
+export function hasWorkDoc(slug?: string): boolean {
+  return Boolean(slug && loaderBySlug[slug])
 }
 
-export function getWorkDoc(slug?: string): WorkDoc | null {
-  return slug ? docs[slug] || null : null
+export function getCachedWorkDoc(slug?: string): WorkDoc | null {
+  return slug ? docCache.get(slug) ?? null : null
+}
+
+export function loadWorkDoc(slug?: string): Promise<WorkDoc | null> {
+  if (!slug) return Promise.resolve(null)
+  const cached = docCache.get(slug)
+  if (cached) return Promise.resolve(cached)
+  const loader = loaderBySlug[slug]
+  if (!loader) return Promise.resolve(null)
+
+  let pending = pendingLoads.get(slug)
+  if (!pending) {
+    pending = loader()
+      .then((raw) => {
+        const { data, body } = parseFrontmatter(raw)
+        const doc = { slug, ...data, body } as WorkDoc
+        docCache.set(slug, doc)
+        return doc
+      })
+      .finally(() => {
+        pendingLoads.delete(slug)
+      })
+    pendingLoads.set(slug, pending)
+  }
+  return pending
+}
+
+export function prefetchWorkDoc(slug?: string): void {
+  if (!slug || docCache.has(slug) || !loaderBySlug[slug]) return
+  void loadWorkDoc(slug)
 }
